@@ -1,0 +1,2717 @@
+{
+  "datasets": [
+    {
+      "name": "ipl_top_matches",
+      "displayName": "IPL Highest-Scoring Matches",
+      "config": {
+        "source": "SELECT matchId, season,\n       concat(team1, ' vs ', team2, ' (', season, ', ', city, ')') AS match_name,\n       total_runs\nFROM workspace.default.gold_match_summary ORDER BY total_runs DESC LIMIT 10\n",
+        "measures": [
+          {
+            "name": "match_total_runs",
+            "expr": "SUM(total_runs)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "The 10 highest-scoring IPL matches by aggregate match runs",
+        "dimensions": [
+          {
+            "name": "match_name",
+            "expr": "match_name"
+          },
+          {
+            "name": "season",
+            "expr": "season"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ipl_team_performance",
+      "displayName": "IPL Team Performance",
+      "config": {
+        "source": "workspace.default.gold_team_performance",
+        "measures": [
+          {
+            "name": "wins",
+            "expr": "SUM(wins)"
+          },
+          {
+            "name": "matches_played",
+            "expr": "SUM(matches_played)"
+          },
+          {
+            "name": "losses",
+            "expr": "SUM(losses)"
+          },
+          {
+            "name": "decided_matches",
+            "expr": "SUM(decided_matches)"
+          },
+          {
+            "name": "win_pct",
+            "expr": "SUM(wins) * 100.0 / SUM(decided_matches)",
+            "comment": "Win percentage recomputed from aggregate wins over decided matches (excludes ties and no-results)"
+          },
+          {
+            "name": "teams_count",
+            "expr": "COUNT(DISTINCT team)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Team-level IPL season performance from the gold layer",
+        "dimensions": [
+          {
+            "name": "team",
+            "expr": "team"
+          },
+          {
+            "name": "season",
+            "expr": "season"
+          },
+          {
+            "name": "gender",
+            "expr": "gender"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ipl_team_runs",
+      "displayName": "IPL Team Runs (Top 10)",
+      "config": {
+        "source": "SELECT team, runs FROM workspace.default.gold_team_runs ORDER BY runs DESC LIMIT 10\n",
+        "measures": [
+          {
+            "name": "total_runs",
+            "expr": "SUM(runs)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Top 10 teams by total runs from the gold team runs layer",
+        "dimensions": [
+          {
+            "name": "team",
+            "expr": "team"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ipl_matches",
+      "displayName": "IPL Match Summary",
+      "config": {
+        "source": "workspace.default.gold_match_summary",
+        "measures": [
+          {
+            "name": "total_matches",
+            "expr": "COUNT(matchId)"
+          },
+          {
+            "name": "total_runs",
+            "expr": "SUM(total_runs)"
+          },
+          {
+            "name": "total_wickets",
+            "expr": "SUM(total_wickets)"
+          },
+          {
+            "name": "seasons_count",
+            "expr": "COUNT(DISTINCT season)"
+          },
+          {
+            "name": "toss_win_and_match",
+            "expr": "COUNT(matchId) FILTER (WHERE winner IS NOT NULL AND toss_winner = winner)",
+            "comment": "Decided matches in which the toss winner also won the match"
+          },
+          {
+            "name": "toss_win_and_lost",
+            "expr": "COUNT(matchId) FILTER (WHERE winner IS NOT NULL AND toss_winner != winner)",
+            "comment": "Decided matches in which the toss winner did not win the match"
+          },
+          {
+            "name": "batting_first_wins",
+            "expr": "COUNT(matchId) FILTER (WHERE winner_runs IS NOT NULL)",
+            "comment": "Decided matches won by the team batting first (won by runs)"
+          },
+          {
+            "name": "chasing_wins",
+            "expr": "COUNT(matchId) FILTER (WHERE winner_wickets IS NOT NULL)",
+            "comment": "Decided matches won by the chasing team (won by wickets)"
+          },
+          {
+            "name": "avg_match_runs",
+            "expr": "SUM(total_runs) / COUNT(matchId)",
+            "comment": "Average combined runs scored per match"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Match-level IPL summary facts from the gold layer (one row per match)",
+        "dimensions": [
+          {
+            "name": "season",
+            "expr": "season"
+          },
+          {
+            "name": "match_date",
+            "expr": "match_date"
+          },
+          {
+            "name": "team1",
+            "expr": "team1"
+          },
+          {
+            "name": "team2",
+            "expr": "team2"
+          },
+          {
+            "name": "winner",
+            "expr": "winner"
+          },
+          {
+            "name": "venue",
+            "expr": "venue"
+          },
+          {
+            "name": "city",
+            "expr": "city"
+          },
+          {
+            "name": "toss_winner",
+            "expr": "toss_winner"
+          },
+          {
+            "name": "toss_decision",
+            "expr": "toss_decision"
+          },
+          {
+            "name": "result",
+            "expr": "result"
+          },
+          {
+            "name": "match_outcome",
+            "expr": "CASE WHEN winner_runs IS NOT NULL THEN 'Won batting first' WHEN winner_wickets IS NOT NULL THEN 'Won chasing' ELSE 'Tie / no result' END"
+          },
+          {
+            "name": "toss_outcome",
+            "expr": "CASE WHEN winner IS NULL THEN 'No result' WHEN toss_winner = winner THEN 'Toss winner won' ELSE 'Toss winner lost' END"
+          },
+          {
+            "name": "result_category",
+            "expr": "CASE WHEN result = 'No Result' THEN 'No result' WHEN result = 'Tie' THEN 'Tie' WHEN result LIKE '%wicket%' THEN 'Won by wickets (chasing)' WHEN result LIKE '%runs%' THEN 'Won by runs (batting first)' ELSE 'Other' END"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ipl_batting_sixes",
+      "displayName": "Ipl Batting Sixes",
+      "config": {
+        "source": "SELECT batsman, fours, sixes\nFROM workspace.default.gold_batting_stats\nORDER BY sixes DESC\nLIMIT 10\n",
+        "measures": [
+          {
+            "name": "sixes",
+            "expr": "SUM(sixes)"
+          },
+          {
+            "name": "fours",
+            "expr": "SUM(fours)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Top 10 players by sixes hit, with fours for side-by-side comparison",
+        "dimensions": [
+          {
+            "name": "batsman",
+            "expr": "batsman"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ipl_bowling_top_wickets",
+      "displayName": "Ipl Bowling Top Wickets",
+      "config": {
+        "source": "SELECT bowler, wickets\nFROM workspace.default.gold_bowling_stats\nORDER BY wickets DESC\nLIMIT 10\n",
+        "measures": [
+          {
+            "name": "wickets",
+            "expr": "SUM(wickets)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Top 10 career wicket takers, ranked on the pre-aggregated gold layer",
+        "dimensions": [
+          {
+            "name": "bowler",
+            "expr": "bowler"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ipl_bowling_qualified",
+      "displayName": "Ipl Bowling Qualified",
+      "config": {
+        "source": "SELECT bowler,\n       SUM(wickets) AS wk,\n       SUM(runs_conceded) AS rc,\n       SUM(legal_balls) AS lb\nFROM workspace.default.gold_bowling_stats\nGROUP BY bowler\nHAVING SUM(legal_balls) >= 300\n",
+        "measures": [
+          {
+            "name": "wickets",
+            "expr": "SUM(wk)"
+          },
+          {
+            "name": "economy",
+            "expr": "SUM(rc) * 6.0 / SUM(lb)"
+          },
+          {
+            "name": "bowling_average",
+            "expr": "SUM(rc) / NULLIF(SUM(wk), 0)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Bowlers with at least 300 legal balls (about 50 overs); economy and average recomputed from aggregate runs and balls",
+        "dimensions": [
+          {
+            "name": "bowler",
+            "expr": "bowler"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ipl_bowling_economy",
+      "displayName": "Ipl Bowling Economy",
+      "config": {
+        "source": "SELECT bowler,\n       SUM(runs_conceded) AS rc,\n       SUM(legal_balls) AS lb,\n       SUM(wickets) AS wk\nFROM workspace.default.gold_bowling_stats\nGROUP BY bowler\nHAVING SUM(legal_balls) >= 300\nORDER BY SUM(runs_conceded) * 6.0 / SUM(legal_balls) ASC\nLIMIT 10\n",
+        "measures": [
+          {
+            "name": "economy",
+            "expr": "SUM(rc) * 6.0 / SUM(lb)"
+          },
+          {
+            "name": "wickets",
+            "expr": "SUM(wk)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Best 10 economy rates among bowlers with at least 300 legal balls, recomputed as runs conceded per 6 balls",
+        "dimensions": [
+          {
+            "name": "bowler",
+            "expr": "bowler"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ipl_top_venues",
+      "displayName": "Ipl Top Venues",
+      "config": {
+        "source": "SELECT venue, season, total_runs FROM workspace.default.gold_match_summary WHERE venue IN (\n  SELECT venue\n  FROM workspace.default.gold_match_summary\n  GROUP BY venue\n  ORDER BY SUM(total_runs) DESC\n  LIMIT 15\n)\n",
+        "measures": [
+          {
+            "name": "runs",
+            "expr": "SUM(total_runs)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Matches at the 15 highest-scoring venues (venue-level ranking preserved); season dimension added so the Season filter can apply",
+        "dimensions": [
+          {
+            "name": "venue",
+            "expr": "venue"
+          },
+          {
+            "name": "season",
+            "expr": "season"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ipl_batting_qualified",
+      "displayName": "Ipl Batting Qualified",
+      "config": {
+        "source": "SELECT batsman,\n       SUM(total_runs) AS runs,\n       SUM(balls_faced) AS balls\nFROM workspace.default.gold_batting_stats\nWHERE balls_faced >= 200\nGROUP BY batsman\n",
+        "measures": [
+          {
+            "name": "runs",
+            "expr": "SUM(runs)"
+          },
+          {
+            "name": "balls",
+            "expr": "SUM(balls)"
+          },
+          {
+            "name": "strike_rate",
+            "expr": "SUM(runs) * 100.0 / SUM(balls)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Career runs and strike rate for batters with at least 200 balls faced; strike rate recomputed from runs/balls for accuracy",
+        "dimensions": [
+          {
+            "name": "batsman",
+            "expr": "batsman"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ipl_bowling_avg",
+      "displayName": "Ipl Bowling Avg",
+      "config": {
+        "source": "SELECT bowler,\n       SUM(runs_conceded) AS rc,\n       SUM(legal_balls) AS lb,\n       SUM(wickets) AS wk\nFROM workspace.default.gold_bowling_stats\nGROUP BY bowler\nHAVING SUM(legal_balls) >= 300\nORDER BY SUM(runs_conceded) / NULLIF(SUM(wickets), 0) ASC\nLIMIT 10\n",
+        "measures": [
+          {
+            "name": "bowling_average",
+            "expr": "SUM(rc) / NULLIF(SUM(wk), 0)"
+          },
+          {
+            "name": "wickets",
+            "expr": "SUM(wk)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Best 10 bowling averages among bowlers with at least 300 legal balls, recomputed as runs conceded per wicket",
+        "dimensions": [
+          {
+            "name": "bowler",
+            "expr": "bowler"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ipl_batting_top_runs",
+      "displayName": "Ipl Batting Top Runs",
+      "config": {
+        "source": "SELECT batsman, total_runs, matches, balls_faced, fours, sixes\nFROM workspace.default.gold_batting_stats\nORDER BY total_runs DESC\nLIMIT 10\n",
+        "measures": [
+          {
+            "name": "runs",
+            "expr": "SUM(total_runs)"
+          },
+          {
+            "name": "matches",
+            "expr": "SUM(matches)"
+          },
+          {
+            "name": "balls",
+            "expr": "SUM(balls_faced)"
+          },
+          {
+            "name": "fours",
+            "expr": "SUM(fours)"
+          },
+          {
+            "name": "sixes",
+            "expr": "SUM(sixes)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Top 10 run scorers, ranked on the pre-aggregated gold layer",
+        "dimensions": [
+          {
+            "name": "batsman",
+            "expr": "batsman"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ipl_batting_top_sr",
+      "displayName": "Ipl Batting Top Sr",
+      "config": {
+        "source": "SELECT batsman,\n       SUM(total_runs) AS runs,\n       SUM(balls_faced) AS balls\nFROM workspace.default.gold_batting_stats\nWHERE balls_faced >= 200\nGROUP BY batsman\nORDER BY SUM(total_runs) * 100.0 / SUM(balls_faced) DESC\nLIMIT 10\n",
+        "measures": [
+          {
+            "name": "runs",
+            "expr": "SUM(runs)"
+          },
+          {
+            "name": "balls",
+            "expr": "SUM(balls)"
+          },
+          {
+            "name": "strike_rate",
+            "expr": "SUM(runs) * 100.0 / SUM(balls)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Top 10 strike rates among batters with at least 200 balls faced; recomputed as runs per 100 balls",
+        "dimensions": [
+          {
+            "name": "batsman",
+            "expr": "batsman"
+          }
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {
+      "name": "edc182cb",
+      "displayName": "IPL Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "kpi_total_matches",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_matches",
+                  "fields": [
+                    {
+                      "name": "measure(total_matches)",
+                      "expression": "MEASURE(`total_matches`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Total Matches",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_matches)",
+                  "rowNumber": 0,
+                  "format": {
+                    "abbreviation": "none",
+                    "type": "number-plain"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            },
+            "specExtensions": {
+              "widgetBackgroundColor": {
+                "light": "#F1EFFC",
+                "dark": "#1C2347"
+              },
+              "widgetBorderColor": {
+                "light": "#A79BF5",
+                "dark": "#8B7CF6"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_total_runs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_matches",
+                  "fields": [
+                    {
+                      "name": "measure(total_runs)",
+                      "expression": "MEASURE(`total_runs`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Total Runs Scored",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_runs)",
+                  "rowNumber": 0,
+                  "format": {
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "places": 1,
+                      "type": "max"
+                    },
+                    "type": "number-plain"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            },
+            "specExtensions": {
+              "widgetBackgroundColor": {
+                "light": "#F1EFFC",
+                "dark": "#1C2347"
+              },
+              "widgetBorderColor": {
+                "light": "#A79BF5",
+                "dark": "#8B7CF6"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_total_wickets",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_matches",
+                  "fields": [
+                    {
+                      "name": "measure(total_wickets)",
+                      "expression": "MEASURE(`total_wickets`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Total Wickets",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_wickets)",
+                  "rowNumber": 0,
+                  "format": {
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "places": 1,
+                      "type": "max"
+                    },
+                    "type": "number-plain"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_seasons",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_matches",
+                  "fields": [
+                    {
+                      "name": "measure(seasons_count)",
+                      "expression": "MEASURE(`seasons_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Seasons"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(seasons_count)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_teams",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_team_performance",
+                  "fields": [
+                    {
+                      "name": "measure(teams_count)",
+                      "expression": "MEASURE(`teams_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Teams"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(teams_count)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_top_teams_runs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_team_runs",
+                  "fields": [
+                    {
+                      "name": "team",
+                      "expression": "`team`"
+                    },
+                    {
+                      "name": "measure(total_runs)",
+                      "expression": "MEASURE(`total_runs`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Top 10 Teams by Total Runs",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "team",
+                  "displayName": "Team",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_runs)",
+                  "displayName": "Runs",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "team",
+                  "displayName": "Team",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_top_matches",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_top_matches",
+                  "fields": [
+                    {
+                      "name": "match_name",
+                      "expression": "`match_name`"
+                    },
+                    {
+                      "name": "measure(match_total_runs)",
+                      "expression": "MEASURE(`match_total_runs`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Top 10 Highest-Scoring Matches",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "match_name",
+                  "displayName": "Match",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(match_total_runs)",
+                  "displayName": "Total Runs",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "match_name",
+                  "displayName": "Match",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 4,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_runs_by_season",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_matches",
+                  "fields": [
+                    {
+                      "name": "season",
+                      "expression": "`season`"
+                    },
+                    {
+                      "name": "measure(total_runs)",
+                      "expression": "MEASURE(`total_runs`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Total Runs by Season",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "season",
+                  "displayName": "Season",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_runs)",
+                  "displayName": "Runs",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "season",
+                  "displayName": "Season",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_wins_by_team",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_team_performance",
+                  "fields": [
+                    {
+                      "name": "team",
+                      "expression": "`team`"
+                    },
+                    {
+                      "name": "measure(wins)",
+                      "expression": "MEASURE(`wins`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Matches Won by Team",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "team",
+                  "displayName": "Team",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(wins)",
+                  "displayName": "Wins",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "team",
+                  "displayName": "Team",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 9,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "header_banner",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "## 🏏 IPL Analytics Dashboard\n",
+                    "**Indian Premier League · 2008–2025 · Gold layer analytics**\n"
+                  ],
+                  "fields": []
+                }
+              }
+            },
+            "specExtensions": {
+              "widgetBackgroundColor": {
+                "light": "#FFFFFF",
+                "dark": "#10182F"
+              },
+              "widgetBorderColor": {
+                "light": "#F59E4C",
+                "dark": "#F59E4C"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_toss_decision",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_matches",
+                  "fields": [
+                    {
+                      "name": "toss_decision",
+                      "expression": "`toss_decision`"
+                    },
+                    {
+                      "name": "measure(total_matches)",
+                      "expression": "MEASURE(`total_matches`)"
+                    },
+                    {
+                      "name": "measure(toss_win_and_match)",
+                      "expression": "MEASURE(`toss_win_and_match`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Toss Decision vs Match Outcome",
+                "description": "Matches by toss decision, and how often the toss winner also won"
+              },
+              "version": 3,
+              "mark": {
+                "layout": "group"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "toss_decision",
+                  "displayName": "Toss Decision",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fields": [
+                    {
+                      "fieldName": "measure(total_matches)",
+                      "displayName": "All Matches"
+                    },
+                    {
+                      "fieldName": "measure(toss_win_and_match)",
+                      "displayName": "Toss Winner Won"
+                    }
+                  ],
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 6,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "batting_intel",
+      "displayName": "Batting Intelligence",
+      "layout": [
+        {
+          "widget": {
+            "name": "chart_top_run_scorers",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_batting_top_runs",
+                  "fields": [
+                    {
+                      "name": "measure(runs)",
+                      "expression": "MEASURE(`runs`)"
+                    },
+                    {
+                      "name": "batsman",
+                      "expression": "`batsman`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Top 10 Run Scorers",
+                "description": "Career totals from the gold batting layer"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(runs)",
+                  "displayName": "Runs",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "batsman",
+                  "displayName": "Batter",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "color": {
+                  "fieldName": "measure(runs)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_fours_sixes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_batting_sixes",
+                  "fields": [
+                    {
+                      "name": "measure(sixes)",
+                      "expression": "MEASURE(`sixes`)"
+                    },
+                    {
+                      "name": "measure(fours)",
+                      "expression": "MEASURE(`fours`)"
+                    },
+                    {
+                      "name": "batsman",
+                      "expression": "`batsman`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Fours & Sixes — Top Six Hitters",
+                "description": "Top 10 players by sixes hit, with fours for comparison"
+              },
+              "version": 3,
+              "mark": {
+                "layout": "group"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fields": [
+                    {
+                      "fieldName": "measure(sixes)",
+                      "displayName": "Sixes"
+                    },
+                    {
+                      "fieldName": "measure(fours)",
+                      "displayName": "Fours"
+                    }
+                  ],
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "batsman",
+                  "displayName": "Batter",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_top_strike_rates",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_batting_top_sr",
+                  "fields": [
+                    {
+                      "name": "measure(strike_rate)",
+                      "expression": "MEASURE(`strike_rate`)"
+                    },
+                    {
+                      "name": "batsman",
+                      "expression": "`batsman`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Top 10 Strike Rates (Min 200 Balls)",
+                "description": "Batters with at least 200 balls faced; strike rate = runs per 100 balls, recomputed from aggregates"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(strike_rate)",
+                  "displayName": "Strike Rate",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "batsman",
+                  "displayName": "Batter",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "color": {
+                  "fieldName": "measure(strike_rate)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_runs_vs_sr",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_batting_qualified",
+                  "fields": [
+                    {
+                      "name": "measure(runs)",
+                      "expression": "MEASURE(`runs`)"
+                    },
+                    {
+                      "name": "batsman",
+                      "expression": "`batsman`"
+                    },
+                    {
+                      "name": "measure(strike_rate)",
+                      "expression": "MEASURE(`strike_rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Runs vs Strike Rate",
+                "description": "One point per batter with at least 200 balls faced"
+              },
+              "version": 3,
+              "widgetType": "scatter",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(strike_rate)",
+                  "displayName": "Strike Rate",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(runs)",
+                  "displayName": "Runs",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "measure(runs)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "batsman",
+                    "displayName": "Batter"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "bowling_intel",
+      "displayName": "Bowling Intelligence",
+      "layout": [
+        {
+          "widget": {
+            "name": "chart_top_wicket_takers",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_bowling_top_wickets",
+                  "fields": [
+                    {
+                      "name": "measure(wickets)",
+                      "expression": "MEASURE(`wickets`)"
+                    },
+                    {
+                      "name": "bowler",
+                      "expression": "`bowler`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Top 10 Wicket Takers",
+                "description": "Career wicket totals from the gold bowling layer"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(wickets)",
+                  "displayName": "Wickets",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "bowler",
+                  "displayName": "Bowler",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "color": {
+                  "fieldName": "measure(wickets)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_wickets_economy",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_bowling_qualified",
+                  "fields": [
+                    {
+                      "name": "measure(wickets)",
+                      "expression": "MEASURE(`wickets`)"
+                    },
+                    {
+                      "name": "bowler",
+                      "expression": "`bowler`"
+                    },
+                    {
+                      "name": "measure(economy)",
+                      "expression": "MEASURE(`economy`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Wickets vs Economy",
+                "description": "Bowlers with at least 300 legal balls (~50 overs)"
+              },
+              "version": 3,
+              "widgetType": "scatter",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(economy)",
+                  "displayName": "Economy Rate",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(wickets)",
+                  "displayName": "Wickets",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "measure(wickets)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "bowler",
+                    "displayName": "Bowler"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_best_economy",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_bowling_economy",
+                  "fields": [
+                    {
+                      "name": "measure(economy)",
+                      "expression": "MEASURE(`economy`)"
+                    },
+                    {
+                      "name": "bowler",
+                      "expression": "`bowler`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Best Economy Rates (Min 50 Overs)",
+                "description": "Runs conceded per 6 balls; bowlers with at least 300 legal balls only"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(economy)",
+                  "displayName": "Economy Rate",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "bowler",
+                  "displayName": "Bowler",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "color": {
+                  "fieldName": "measure(economy)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_best_avg",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_bowling_avg",
+                  "fields": [
+                    {
+                      "name": "measure(bowling_average)",
+                      "expression": "MEASURE(`bowling_average`)"
+                    },
+                    {
+                      "name": "bowler",
+                      "expression": "`bowler`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Best Bowling Averages (Min 50 Overs)",
+                "description": "Runs conceded per wicket; bowlers with at least 300 legal balls only"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(bowling_average)",
+                  "displayName": "Bowling Average",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "bowler",
+                  "displayName": "Bowler",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "color": {
+                  "fieldName": "measure(bowling_average)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "team_perf",
+      "displayName": "Team Performance",
+      "layout": [
+        {
+          "widget": {
+            "name": "chart_wins_losses",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_team_performance",
+                  "fields": [
+                    {
+                      "name": "measure(wins)",
+                      "expression": "MEASURE(`wins`)"
+                    },
+                    {
+                      "name": "measure(losses)",
+                      "expression": "MEASURE(`losses`)"
+                    },
+                    {
+                      "name": "team",
+                      "expression": "`team`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Team Wins vs Losses (All Seasons)",
+                "description": "Career totals across all seasons from the gold team layer"
+              },
+              "version": 3,
+              "mark": {
+                "layout": "group"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fields": [
+                    {
+                      "fieldName": "measure(wins)",
+                      "displayName": "Wins"
+                    },
+                    {
+                      "fieldName": "measure(losses)",
+                      "displayName": "Losses"
+                    }
+                  ],
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "team",
+                  "displayName": "Team",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_win_pct",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_team_performance",
+                  "fields": [
+                    {
+                      "name": "measure(win_pct)",
+                      "expression": "MEASURE(`win_pct`)"
+                    },
+                    {
+                      "name": "team",
+                      "expression": "`team`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Team Win Percentage",
+                "description": "Wins ÷ decided matches (excludes ties and no-results), all seasons"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(win_pct)",
+                  "displayName": "Win %",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "team",
+                  "displayName": "Team",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "color": {
+                  "fieldName": "measure(win_pct)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "pivot_wins_matrix",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_team_performance",
+                  "fields": [
+                    {
+                      "name": "season",
+                      "expression": "`season`"
+                    },
+                    {
+                      "name": "team",
+                      "expression": "`team`"
+                    },
+                    {
+                      "name": "measure(wins)",
+                      "expression": "MEASURE(`wins`)"
+                    }
+                  ],
+                  "cubeGroupingSets": {
+                    "sets": [
+                      {
+                        "fieldNames": [
+                          "season"
+                        ]
+                      },
+                      {
+                        "fieldNames": [
+                          "team"
+                        ]
+                      }
+                    ]
+                  },
+                  "disaggregated": false,
+                  "orders": [
+                    {
+                      "direction": "ASC",
+                      "expression": "`season`"
+                    },
+                    {
+                      "direction": "ASC",
+                      "expression": "`team`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Matches Won by Team & Season"
+              },
+              "version": 3,
+              "widgetType": "pivot",
+              "encodings": {
+                "rows": [
+                  {
+                    "fieldName": "season",
+                    "displayName": "Season"
+                  }
+                ],
+                "columns": [
+                  {
+                    "fieldName": "team",
+                    "displayName": "Team"
+                  }
+                ],
+                "cell": {
+                  "type": "single-cell",
+                  "fieldName": "measure(wins)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 12,
+            "height": 7
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "match_venue",
+      "displayName": "Match & Venue Insights",
+      "layout": [
+        {
+          "widget": {
+            "name": "chart_venue_runs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_top_venues",
+                  "fields": [
+                    {
+                      "name": "measure(runs)",
+                      "expression": "MEASURE(`runs`)"
+                    },
+                    {
+                      "name": "venue",
+                      "expression": "`venue`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Highest-Scoring Venues (Top 15)",
+                "description": "Combined runs scored in all matches at each venue"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(runs)",
+                  "displayName": "Total Runs",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "venue",
+                  "displayName": "Venue",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "color": {
+                  "fieldName": "measure(runs)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_avg_runs_season",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_matches",
+                  "fields": [
+                    {
+                      "name": "season",
+                      "expression": "`season`"
+                    },
+                    {
+                      "name": "measure(avg_match_runs)",
+                      "expression": "MEASURE(`avg_match_runs`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Average Match Runs by Season",
+                "description": "Combined runs of both innings, averaged per match"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "season",
+                  "displayName": "Season",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(avg_match_runs)",
+                  "displayName": "Avg Runs per Match",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "pie_bat_first",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_matches",
+                  "fields": [
+                    {
+                      "name": "measure(total_matches)",
+                      "expression": "MEASURE(`total_matches`)"
+                    },
+                    {
+                      "name": "match_outcome",
+                      "expression": "`match_outcome`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Batting First vs Chasing Outcomes",
+                "description": "How decided matches were won: batting first (by runs) or chasing (by wickets)"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(total_matches)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Matches"
+                },
+                "color": {
+                  "fieldName": "match_outcome",
+                  "displayName": "Outcome",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_toss_outcome",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_matches",
+                  "fields": [
+                    {
+                      "name": "toss_outcome",
+                      "expression": "`toss_outcome`"
+                    },
+                    {
+                      "name": "measure(total_matches)",
+                      "expression": "MEASURE(`total_matches`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Toss Winner vs Match Winner",
+                "description": "Did the toss winner also win the match?"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "toss_outcome",
+                  "displayName": "Toss Outcome",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_matches)",
+                  "displayName": "Matches",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_result_dist",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ipl_matches",
+                  "fields": [
+                    {
+                      "name": "result",
+                      "expression": "`result`"
+                    },
+                    {
+                      "name": "measure(total_matches)",
+                      "expression": "MEASURE(`total_matches`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "value": "Match Result Distribution",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Wins by runs, wins by wickets, ties and no-results",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "result",
+                  "displayName": "Result Type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_matches)",
+                  "displayName": "Matches",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 10,
+            "width": 6,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "global_filters",
+      "displayName": "Global Filters",
+      "layout": [
+        {
+          "widget": {
+            "name": "filter_season",
+            "queries": [
+              {
+                "name": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4bb6c8413d3b6a670b9abe86e78_season",
+                "query": {
+                  "datasetName": "ipl_matches",
+                  "fields": [
+                    {
+                      "name": "season",
+                      "expression": "`season`"
+                    },
+                    {
+                      "name": "season_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4bb6bcb1e53b9720d10f9dbe2c2_season",
+                "query": {
+                  "datasetName": "ipl_team_performance",
+                  "fields": [
+                    {
+                      "name": "season",
+                      "expression": "`season`"
+                    },
+                    {
+                      "name": "season_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4bb6b521319a0a04cae472ba506_season",
+                "query": {
+                  "datasetName": "ipl_top_matches",
+                  "fields": [
+                    {
+                      "name": "season",
+                      "expression": "`season`"
+                    },
+                    {
+                      "name": "season_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be17b61017b4b58ee8fbdbfe44_season",
+                "query": {
+                  "datasetName": "ipl_top_venues",
+                  "fields": [
+                    {
+                      "name": "season",
+                      "expression": "`season`"
+                    },
+                    {
+                      "name": "season_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Season",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "season",
+                    "queryName": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4bb6c8413d3b6a670b9abe86e78_season"
+                  },
+                  {
+                    "fieldName": "season",
+                    "queryName": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4bb6bcb1e53b9720d10f9dbe2c2_season"
+                  },
+                  {
+                    "fieldName": "season",
+                    "queryName": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4bb6b521319a0a04cae472ba506_season"
+                  },
+                  {
+                    "fieldName": "season",
+                    "queryName": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be17b61017b4b58ee8fbdbfe44_season"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_team",
+            "queries": [
+              {
+                "name": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4bb6bcb1e53b9720d10f9dbe2c2_team",
+                "query": {
+                  "datasetName": "ipl_team_performance",
+                  "fields": [
+                    {
+                      "name": "team",
+                      "expression": "`team`"
+                    },
+                    {
+                      "name": "team_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4bb6c31114b8d5dd2dfbc196691_team",
+                "query": {
+                  "datasetName": "ipl_team_runs",
+                  "fields": [
+                    {
+                      "name": "team",
+                      "expression": "`team`"
+                    },
+                    {
+                      "name": "team_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Team",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "team",
+                    "queryName": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4bb6bcb1e53b9720d10f9dbe2c2_team"
+                  },
+                  {
+                    "fieldName": "team",
+                    "queryName": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4bb6c31114b8d5dd2dfbc196691_team"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_batter",
+            "queries": [
+              {
+                "name": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be1830146daae918f23c7ef1b5_batsman",
+                "query": {
+                  "datasetName": "ipl_batting_qualified",
+                  "fields": [
+                    {
+                      "name": "batsman",
+                      "expression": "`batsman`"
+                    },
+                    {
+                      "name": "batsman_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be190d143dab29d71747dfdc1b_batsman",
+                "query": {
+                  "datasetName": "ipl_batting_top_runs",
+                  "fields": [
+                    {
+                      "name": "batsman",
+                      "expression": "`batsman`"
+                    },
+                    {
+                      "name": "batsman_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be14f21ab589995d3897b51b9d_batsman",
+                "query": {
+                  "datasetName": "ipl_batting_sixes",
+                  "fields": [
+                    {
+                      "name": "batsman",
+                      "expression": "`batsman`"
+                    },
+                    {
+                      "name": "batsman_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be25e318e7badf002b21db2e88_batsman",
+                "query": {
+                  "datasetName": "ipl_batting_top_sr",
+                  "fields": [
+                    {
+                      "name": "batsman",
+                      "expression": "`batsman`"
+                    },
+                    {
+                      "name": "batsman_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Batter",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "batsman",
+                    "queryName": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be1830146daae918f23c7ef1b5_batsman"
+                  },
+                  {
+                    "fieldName": "batsman",
+                    "queryName": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be190d143dab29d71747dfdc1b_batsman"
+                  },
+                  {
+                    "fieldName": "batsman",
+                    "queryName": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be14f21ab589995d3897b51b9d_batsman"
+                  },
+                  {
+                    "fieldName": "batsman",
+                    "queryName": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be25e318e7badf002b21db2e88_batsman"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_bowler",
+            "queries": [
+              {
+                "name": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be169a13029317748b0509e122_bowler",
+                "query": {
+                  "datasetName": "ipl_bowling_qualified",
+                  "fields": [
+                    {
+                      "name": "bowler",
+                      "expression": "`bowler`"
+                    },
+                    {
+                      "name": "bowler_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be15cf18cba63abebe49c396d9_bowler",
+                "query": {
+                  "datasetName": "ipl_bowling_top_wickets",
+                  "fields": [
+                    {
+                      "name": "bowler",
+                      "expression": "`bowler`"
+                    },
+                    {
+                      "name": "bowler_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be170a1732896965484391a598_bowler",
+                "query": {
+                  "datasetName": "ipl_bowling_economy",
+                  "fields": [
+                    {
+                      "name": "bowler",
+                      "expression": "`bowler`"
+                    },
+                    {
+                      "name": "bowler_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be189916da8692cf0a02227ea1_bowler",
+                "query": {
+                  "datasetName": "ipl_bowling_avg",
+                  "fields": [
+                    {
+                      "name": "bowler",
+                      "expression": "`bowler`"
+                    },
+                    {
+                      "name": "bowler_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Bowler",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "bowler",
+                    "queryName": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be169a13029317748b0509e122_bowler"
+                  },
+                  {
+                    "fieldName": "bowler",
+                    "queryName": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be15cf18cba63abebe49c396d9_bowler"
+                  },
+                  {
+                    "fieldName": "bowler",
+                    "queryName": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be170a1732896965484391a598_bowler"
+                  },
+                  {
+                    "fieldName": "bowler",
+                    "queryName": "dashboards/01f1e4baea171542977bd0127a5d9ca9/datasets/01f1e4be189916da8692cf0a02227ea1_bowler"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 1
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#EEF0F5",
+        "dark": "#0B1020"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FFFFFF",
+        "dark": "#141B2E"
+      },
+      "widgetBorderColor": {
+        "light": "#E3E6EE",
+        "dark": "#232C45"
+      },
+      "fontColor": {
+        "light": "#10182B",
+        "dark": "#E8ECF4"
+      },
+      "selectionColor": {
+        "light": "#6D5BD0",
+        "dark": "#9D8DF1"
+      },
+      "visualizationColors": [
+        "#8B7CF6",
+        "#F59E4C",
+        "#4F8EDB",
+        "#E4577E",
+        "#45C4B0",
+        "#F5C542",
+        "#9BD4F5"
+      ],
+      "widgetHeaderAlignment": "LEFT",
+      "widgetPadding": 8,
+      "widgetMargin": 8,
+      "widgetCornerRadius": 12,
+      "widgetShadow": 25,
+      "continuousGradient": {
+        "lightMode": {
+          "customSequential": {
+            "start": "#ECEBFA",
+            "end": "#5B4EC7"
+          }
+        },
+        "darkMode": {
+          "customSequential": {
+            "start": "#232B4D",
+            "end": "#B7A4FF"
+          }
+        }
+      },
+      "fontSettings": {
+        "base": {
+          "fontFamily": "Inter",
+          "fontColor": {
+            "light": "#10182B",
+            "dark": "#E8ECF4"
+          },
+          "fontSize": 12,
+          "fontWeight": 400
+        },
+        "widgetTitle": {
+          "fontFamily": "Inter",
+          "fontColor": {
+            "light": "#10182B",
+            "dark": "#F3F5FA"
+          },
+          "fontSize": 14,
+          "fontWeight": 600
+        },
+        "fieldTitle": {
+          "fontColor": {
+            "light": "#4A5468",
+            "dark": "#C8CEE0"
+          },
+          "fontWeight": 500
+        }
+      },
+      "gridLineColor": {
+        "light": "#E5E8F0",
+        "dark": "#232C45"
+      },
+      "axisLineColor": {
+        "light": "#C9CEDB",
+        "dark": "#39415E"
+      }
+    },
+    "applyModeEnabled": false
+  }
+}
