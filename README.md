@@ -288,7 +288,7 @@ Through this project, I gained practical experience with:
 
 **Jebarsy Dyana**
 
-Computer Science & Engineering Graduate | Aspiring Data Engineer
+Computer Science & Engineering Graduate | AI-Native Data Engineer
 
 - **GitHub:** [@Jebarsydyana](https://github.com/Jebarsydyana)
 - **LinkedIn:** [Connect with me](https://www.linkedin.com/in/jebarsy-dyana/)
